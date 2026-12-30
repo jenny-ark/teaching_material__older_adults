@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>學習單總目錄</title>
+
+  <!-- ==================== 【區塊 1：網頁外觀樣式區（CSS）】 ==================== -->
+  <!-- 這裡控制字體、顏色、卡片排版，平常新增學習單時「不需要修改」這一區 -->
+  <style>
+    :root {
+      --bg-color: #f4f7f9;
+      --card-bg: #ffffff;
+      --primary: #2b6cb0;
+      --primary-light: #ebf4ff;
+      --text-main: #2d3748;
+      --text-sub: #718096;
+      --border-color: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      line-height: 1.6;
+      padding: 24px 16px 48px;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    /* 頁首標題樣式 */
+    header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    header h1 {
+      font-size: 1.9rem;
+      color: #1a365d;
+      margin-bottom: 8px;
+    }
+
+    header p {
+      color: var(--text-sub);
+      font-size: 1rem;
+    }
+
+    /* 搜尋欄樣式 */
+    .search-box {
+      max-width: 480px;
+      margin: 20px auto 28px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 12px 18px;
+      font-size: 1rem;
+      border: 2px solid var(--border-color);
+      border-radius: 999px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      background-color: #fff;
+    }
+
+    .search-box input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(43, 108, 176, 0.15);
+    }
+
+    /* 卡片網格排版 */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    /* 單張學習單卡片樣式 */
+    .card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background-color: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 18px 20px;
+      text-decoration: none;
+      color: inherit;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 18px rgba(43, 108, 176, 0.12);
+      border-color: var(--primary);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .card-num {
+      display: inline-block;
+      background-color: var(--primary-light);
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 3px 10px;
+      border-radius: 6px;
+    }
+
+    .card-tag {
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      background-color: #edf2f7;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .card-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 8px;
+    }
+
+    .card-action {
+      font-size: 0.88rem;
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .empty-message {
+      display: none;
+      text-align: center;
+      color: var(--text-sub);
+      padding: 36px 16px;
+      font-size: 1.05rem;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 40px;
+      color: var(--text-sub);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- ==================== 【區塊 2：頁首標題與搜尋區】 ==================== -->
+    <!-- 可以依需求修改 h1 的大標題文字 -->
+    <header>
+      <h1>學習單總目錄</h1>
+      <p>共收錄 <span id="totalCount">12</span> 份學習單，請點選下方主題開始使用</p>
+
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="輸入編號或主題搜尋（例如：004、賓果）..." aria-label="搜尋學習單">
+      </div>
+    </header>
+
+    <!-- ==================== 【區塊 3：學習單卡片清單區（最常更新）】 ==================== -->
+    <!-- 之後每次新增檔案到 references/ 資料夾，只要在下方複製一組 <a class="card">...</a> 即可 -->
+    <main id="worksheetList" class="grid">
+
+      <!-- 註解快速鍵，按 Ctrl + / -->
+      <!-- 目前只放出 學習單4~6 -->
+
+      <!-- <a class="card" href="references/Worksheet-001_What_to_Take_Away.html">
+        <div class="card-top">
+          <span class="card-num">學習單 001</span>
+        </div>
+        <div class="card-title">帶走什麼</div>
+        <div class="card-action">開啟學習單 →</div>
+      </a>
+
+      <a class="card" href="references/Worksheet-002_Nostalgic_Food.html">
+        <div class="card-top">
+          <span class="card-num">學習單 002</span>
+        </div>
+        <div class="card-title">懷舊美食</div>
+        <div class="card-action">開啟學習單 →</div>
+      </a>
+
+      <a class="card" href="references/Worksheet-003_Hygiene_Habits.html">
+        <div class="card-top">
+          <span class="card-num">學習單 003</span>
+        </div>
+        <div class="card-title">衛生習慣</div>
+        <div class="card-action">開啟學習單 →</div>
+      </a> -->
+
+      <a class="card" href="references/Worksheet-004_Number_Bingo.html">
+        <div class="card-top">
+          <span class="card-num">學習單 004</span>
+        </div>
+        <div class="card-title">數字賓果</div>
+        <div class="card-action">開啟學習單 →</div>
+      </a>
+
+      <a class="card" href="references/Worksheet-005_Animal_Guessing.html">
+        <div class="card-top">
+          <span class="card-num">學習單 005</span>
+        </div>
+        <div class="card-title">動物猜猜</div>
+        <div class="card-action">開啟學習單 →</div>
+      </a>
+
+      <a class="card" href="references/Worksheet-006_Boiling_Dumplings.html">
+        <div class="card-top">
+          <span class="card-num">學習單 006</span>
+        </div>
+        <div class="card-title">煮水餃</div>
+        <div class="card-action">開啟學習單 →</div>
+      </a>
+
+      <!-- <a class="card" href="references/Worksheet-007_TV_Commercials_A.html">
+        <div class="card-top">
+          <span class="card-num">學習單 007</span>
+          <span class="card-tag">系列 A</span>
+        </div>
+        <div class="card-title">電視廣告</div>
+        <div class="card-action">開啟學習單 →</div>
+      </a>
+
+      <a class="card" href="references/Worksheet-008_TV_Commercials_B.html">
+        <div class="card-top">
+          <span class="card-num">學習單 008</span>
+          <span class="card-tag">系列 B</span>
+        </div>
+        <div class="card-title">電視廣告</div>
+        <div class="card-action">開啟學習單 →</div>
+      </a>
+
+      <a class="card" href="references/Worksheet-009_Big_Wind_Blows-ZH.html">
+        <div class="card-top">
+          <span class="card-num">學習單 009</span>
+          <span class="card-tag">中文版</span>
+        </div>
+        <div class="card-title">大風吹-中文版</div>
+        <div class="card-action">開啟學習單 →</div>
+      </a>
+
+      <a class="card" href="references/Worksheet-010_Big_Wind_Blows-EN.html">
+        <div class="card-top">
+          <span class="card-num">學習單 010</span>
+          <span class="card-tag">英文版</span>
+        </div>
+        <div class="card-title">大風吹-英文版</div>
+        <div class="card-action">開啟學習單 →</div>
+      </a>
+
+      <a class="card" href="references/Worksheet-011_Sweet_Dreams.html">
+        <div class="card-top">
+          <span class="card-num">學習單 011</span>
+        </div>
+        <div class="card-title">好夢來</div>
+        <div class="card-action">開啟學習單 →</div>
+      </a>
+
+      <a class="card" href="references/Worksheet-012_Sleep_Tight.html">
+        <div class="card-top">
+          <span class="card-num">學習單 012</span>
+        </div>
+        <div class="card-title">安心睡</div>
+        <div class="card-action">開啟學習單 →</div>
+      </a> -->
+
+      <!-- ====== 未來新增的學習單，請貼在這一行的上方 ====== -->
+
+    </main>
+
+    <div id="emptyMessage" class="empty-message">找不到符合關鍵字的學習單，請試試其他字詞。</div>
+
+    <!-- ==================== 【區塊 4：頁尾與自動搜尋功能區】 ==================== -->
+    <!-- 這裡負責搜尋篩選與自動計算份數，平常新增學習單時「不需要修改」 -->
+    <footer>
+      點選學習單後，可使用瀏覽器的「上一頁」返回此總目錄
+    </footer>
+
+  </div>
+
+  <script>
+    const searchInput = document.getElementById('searchInput');
+    const cards = document.querySelectorAll('#worksheetList .card');
+    const emptyMsg = document.getElementById('emptyMessage');
+    const totalCount = document.getElementById('totalCount');
+
+    // 自動更新總份數
+    totalCount.textContent = cards.length;
+
+    // 即時搜尋功能
+    searchInput.addEventListener('input', function () {
+      const keyword = this.value.trim().toLowerCase();
+      let visibleCount = 0;
+
+      cards.forEach(function (card) {
+        const text = card.textContent.toLowerCase();
+        if (text.includes(keyword)) {
+          card.style.display = '';
+          visibleCount++;
+        } else {
+          card.style.display = 'none';
+        }
+      });
+
+      emptyMsg.style.display = visibleCount === 0 ? 'block' : 'none';
+    });
+  </script>
+</body>
+</html>
