@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>生活裡的數字</title>
+<style>
+:root{--f:14pt;--ink:#17324d;--red:#b3261e;--sun:#ffe9a8}
+*{box-sizing:border-box}
+body{margin:0;font:var(--f)/1.6 "Microsoft JhengHei","PingFang TC",sans-serif;color:var(--ink);background:#eef5f8}
+main,header,nav{max-width:760px;margin:auto;padding:.5em}
+header{position:sticky;top:0;background:#fff;z-index:2;border-bottom:.3em solid var(--red)}
+button{font:inherit;min-height:2.4em;padding:.2em .7em;border:2px solid var(--ink);border-radius:.4em;background:#fff;color:var(--ink)}
+button.on{background:var(--ink);color:#fff}
+#fold{float:right}header.min>:not(#fold){display:none}header.min{background:none;border:0;display:flow-root;pointer-events:none}#fold{pointer-events:auto}
+h1{margin:.2em 0;text-align:center;font-size:1.6em}
+h2{font-size:1.15em;margin:.3em 0;padding:.2em .5em;background:var(--red);color:#fff;border-radius:.3em;break-after:avoid}
+section{background:#fff;padding:.5em;margin:0 0 .8em;border-radius:.4em}
+.q{margin:.45em 0;break-inside:avoid}
+input,textarea{font:inherit;border:0;border-bottom:2px solid var(--ink);background:var(--sun);text-align:center;max-width:100%}
+input.n{width:4em}textarea{width:100%;text-align:left}
+label{display:inline-block;margin:0 .8em 0 0;padding:.1em .3em}
+input[type=radio]{width:1.1em;height:1.1em}
+canvas{width:12em;max-width:48%;border:2px dashed #789;background:#fff;touch-action:none;margin-right:.3em}
+.bingo{display:grid;gap:.2em;max-width:20em;margin:.4em auto}
+.bingo button{aspect-ratio:1.4;font-size:1.4em;font-weight:bold;padding:0}
+.bingo button.on{background:var(--red)}
+.fb{font-weight:bold;min-height:1em}
+#call{font-size:3em;font-weight:bold;color:var(--red);vertical-align:middle}
+nav{text-align:center}
+#dlg{position:fixed;inset:0;background:#0008;display:none;z-index:3;place-items:center}
+#dlg div{background:#fff;padding:1em;max-width:20em;border-radius:.5em}
+.paged section:not(.cur){display:none}.all nav{display:none}
+.po{display:none}
+@page{size:A4;margin:10mm}
+@media print{
+body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact;line-height:1.45}
+header,nav,button:not(.cell),.fb,.no,details,#call{display:none!important}
+.paged section:not(.cur),section{display:block;padding:0;margin:0 0 .6em}
+main{padding:0;max-width:none}
+h1{margin:0}
+.bingo{max-width:14em}.bingo button{font-size:1.1em;background:#fff!important;color:var(--ink)!important}
+canvas{width:7em}
+h2{margin:0 0 .1em;font-size:1.05em}.q{margin:.15em 0}section{margin:0 0 .3em!important;break-inside:avoid}.po{display:inline!important}body{line-height:1.3}
+.bingo{max-width:12em;margin:.2em auto;gap:.1em}.bingo button{aspect-ratio:1.8;min-height:0;font-size:1em}
+h1{font-size:1.3em}
+}
+</style></head><body class="paged">
+<header>
+<button id="fold" aria-expanded="true" onclick="fold(this)">▲ 收起</button>
+<div>總分 <b id="score">0</b><span id="of">／120</span> <button onclick="hide()">隱藏分數</button> <button onclick="size(-1)">A－</button> <button onclick="size(1)">A＋</button></div>
+<div id="lv"></div>
+<button onclick="document.body.classList.toggle('paged');document.body.classList.toggle('all')">一頁一頁／全部顯示</button> <button onclick="window.print()">列印／存成 PDF</button>
+</header>
+<main id="m"></main>
+<nav><button onclick="go(-1)">上一頁</button> <b id="pg"></b> <button onclick="go(1)">下一頁</button></nav>
+<div id="dlg"><div><p>換難度或重新開始，目前寫的內容會清掉。要繼續嗎？</p><button onclick="yes()">好，清掉</button> <button onclick="dlg.style.display='none'">先不要</button></div></div>
+<script>
+const $=i=>document.getElementById(i),dlg=$('dlg');
+const names=['簡單版','標準版','進階版'];
+const L=[
+{dict:[3,8,6,10],trace:[5,8],max:12,n:3,fill:[['時鐘最上面的數字是',12,[12,6],'看看牆上時鐘的最高處。'],['紅綠燈有幾個燈號顏色',3,[3,7],'想想過馬路時看到的顏色。']]},
+{dict:[15,24,9,31],trace:[12,30],max:31,n:3,fill:[['一天有幾個小時',24,0,'白天加晚上，時鐘短針走兩圈。'],['十二月有幾天',31,0,'翻翻日曆，看最後一天。']]},
+{dict:[47,68,85,100],trace:[68,100],max:100,n:4,fill:[['一小時有幾分鐘',60,0,'長針走一整圈。'],['一百元可以換幾個十元硬幣',10,0,'十個、十個數到一百。']]}];
+const warm=[['一隻手有幾根手指',5,'伸出手數一數。'],['一雙筷子有幾支',2,'拿筷子時手上有什麼？'],['一個星期有幾天',7,'從星期一數到星期日。'],['一年有幾個月',12,'想想月曆有幾張。']];
+let lv=1,pend=1,fs=2,page=0,sc={},hid=false,dirty=false,cells=[],pool=[];
+const pts=[10,12,14,18,21,24,30];
+const mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+const seq=n=>Array.from({length:n},(_,i)=>i+1);
+const radios=(name,o)=>mix(o).map(v=>`<label><input type="radio" name="${name}" value="${v}">${v}</label>`).join('');
+const ask=(id,text,opts)=>`<div class="q">${text}？ ${opts?radios(id,opts):`<input class="n" name="${id}" inputmode="numeric" aria-label="${text}">`} <span class="fb" id="f_${id}"></span></div>`;
+function render(){
+const d=L[lv],e=lv==0;sc={};dirty=false;page=0;
+cells=mix(seq(d.max)).slice(0,d.n*d.n);pool=mix(seq(d.max));
+$('lv').innerHTML=names.map((t,i)=>`<button class="${i==lv?'on':''}" onclick="level(${i})">${t}</button>`).join(' ')+` <button onclick="level(${lv})">重新開始</button>`;
+$('m').innerHTML=`
+<section><h1>生活裡的數字（${names[lv]}）</h1>
+<div class="q">大家叫您的名字：<input name="who"></div>
+<h2>一、暖身填一填（20 分）</h2>
+${warm.map((w,i)=>ask('w'+i,w[0],e&&[w[1],w[1]+3])).join('')}
+<button onclick="check('w')">檢查</button></section>
+<section><h2>二、聽一聽，${e?'圈一圈':'寫下來'}（40 分）</h2>
+<div>帶領者念數字，請您${e?'選出':'寫出'}聽到的號碼。</div>
+${d.dict.map((n,i)=>`<div class="q">第 ${i+1} 題：${e?radios('d'+i,[n,n==10?1:n+1]):`<input class="n" name="d${i}" inputmode="numeric">`} <span class="fb" id="f_d${i}"></span></div>`).join('')}
+<button onclick="check('d')">檢查</button>
+<details class="no"><summary>帶領者看題目</summary>依序念：${d.dict.join('、')}</details></section>
+<section><h2>三、描一描、想一想（40 分）</h2>
+<div>沿著虛線描數字（各 10 分）。</div>
+<div class="q">${d.trace.map((n,i)=>`<canvas id="c${i}" width="300" height="200" data-n="${n}" aria-label="描寫 ${n}"></canvas>`).join('')}</div>
+${d.fill.map((q,i)=>ask('s'+i,q[0],q[2])).join('')}
+<button onclick="check('s')">檢查</button> <button onclick="draw()">重新描</button></section>
+<section><h2>四、生活數字賓果（加分 20 分）</h2>
+<div>聽到號碼就圈起來，連成一條線就賓果！</div>
+<div class="no"><button onclick="call()">抽號碼</button> <span id="call"></span></div>
+<div class="bingo" style="grid-template-columns:repeat(${d.n},1fr)">${cells.map((n,i)=>`<button class="cell" onclick="mark(this)">${n}</button>`).join('')}</div>
+<div class="fb" id="f_b"></div></section>
+<section><h2>五、課後回顧</h2>
+<div class="q">今天和我有關的一個數字：<input name="r1"></div>
+<div class="q">它讓我想到：<textarea name="r2" rows="2"></textarea></div>
+<div class="q">今天的心情：<span class="po">☆ ☆ ☆ ☆ ☆</span><span class="no">${seq(5).map(i=>`<button class="star" onclick="star(${i})">☆</button>`).join('')}</span></div>
+<button onclick="done()">完成，看總分</button> <div class="fb" id="end"></div>
+<details><summary>帶領者備註</summary>
+<p>時間約 40 分鐘：暖身 8、聽寫 10、描寫與想一想 10、賓果 8、回顧 4。</p>
+<p>簡單版用選的（1～12，3×3）；標準版自己寫（1～31，3×3）；進階版 1～100，4×4。</p>
+<p>聽寫依序念：${d.dict.join('、')}，每題可念兩三次。</p>
+<p>賓果：按「抽號碼」念出來，長輩各自圈。同一次列印的卡片相同；想要不同卡片，按「重新開始」後再印一份。</p>
+<p>輪流：舉手或每桌推一位。延伸：看日曆找生日、撥時鐘、分享門牌或公車號碼（不必說出完整地址或電話）。紙本描寫與圈選由帶領者看過即可。</p></details></section>`;
+draw();show();total();}
+function draw(){document.querySelectorAll('canvas').forEach((c,i)=>{const x=c.getContext('2d');let on=false,len=0,p;
+x.clearRect(0,0,300,200);x.font='bold 150px Arial';x.textAlign='center';x.textBaseline='middle';x.setLineDash([7,6]);x.lineWidth=3;x.strokeStyle='#667';x.strokeText(c.dataset.n,150,108);
+x.setLineDash([]);x.lineWidth=12;x.lineCap='round';x.strokeStyle='#b3261e';c.ok=false;
+const at=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*300/r.width,(e.clientY-r.top)*200/r.height]};
+c.onpointerdown=e=>{on=true;dirty=true;p=at(e);c.setPointerCapture(e.pointerId)};
+c.onpointermove=e=>{if(!on)return;const q=at(e);x.beginPath();x.moveTo(...p);x.lineTo(...q);x.stroke();len+=Math.hypot(q[0]-p[0],q[1]-p[1]);p=q;c.ok=len>150};
+c.onpointerup=c.onpointercancel=()=>on=false})}
+const val=n=>{const r=document.querySelector(`[name="${n}"]:checked`);if(r)return r.value;const t=document.querySelector(`input.n[name="${n}"]`);return t?t.value.trim().replace(/[０-９]/g,c=>'０１２３４５６７８９'.indexOf(c)):''};
+function check(k){const d=L[lv];const list=k=='w'?warm.map(w=>[w[1],w[2],5]):k=='d'?d.dict.map(n=>[n,'請帶領者再念一次，慢慢聽。',10]):d.fill.map(q=>[q[1],q[3],10]);
+let s=0;list.forEach(([a,h,p],i)=>{const v=val(k+i),ok=v!==''&&+v===a;if(ok)s+=p;$('f_'+k+i).textContent=v===''?'這題還沒寫喔':ok?'答對了，真棒！':'想一想：'+h});
+if(k=='s')document.querySelectorAll('canvas').forEach(c=>{if(c.ok)s+=10});
+sc[k]=s;total()}
+function mark(b){b.classList.toggle('on');dirty=true;const n=L[lv].n,on=[...document.querySelectorAll('.cell')].map(c=>c.classList.contains('on')),r=[...Array(n).keys()];
+const win=r.some(i=>r.every(j=>on[i*n+j])||r.every(j=>on[j*n+i]))||r.every(i=>on[i*n+i])||r.every(i=>on[i*n+n-1-i]);
+sc.b=win?20:0;$('f_b').textContent=win?'賓果！太好了！':'';total()}
+function call(){$('call').textContent=pool.length?pool.pop():'號碼抽完了'}
+function total(){$('score').textContent=Object.values(sc).reduce((a,b)=>a+b,0)}
+function fold(b){const m=b.parentNode.classList.toggle('min');b.textContent=m?'▼ 打開':'▲ 收起';b.setAttribute('aria-expanded',!m)}
+function hide(){hid=!hid;$('score').style.visibility=$('of').style.visibility=hid?'hidden':''}
+function size(d){fs=Math.max(0,Math.min(6,fs+d));document.documentElement.style.setProperty('--f',pts[fs]+'pt')}
+function level(i){pend=i;dirty?dlg.style.display='grid':yes()}
+function yes(){dlg.style.display='none';lv=pend;render()}
+function show(){document.querySelectorAll('section').forEach((s,i)=>s.classList.toggle('cur',i==page));$('pg').textContent=`第 ${page+1}／5 頁`}
+function go(d){page=Math.max(0,Math.min(4,page+d));show();scrollTo(0,0)}
+function star(n){dirty=true;document.querySelectorAll('.star').forEach((b,i)=>b.textContent=i<n?'★':'☆')}
+function done(){$('end').textContent=hid?'今天完成了，謝謝您的參與！':`今天得到 ${$('score').textContent} 分，謝謝您的參與！`}
+addEventListener('input',()=>dirty=true);
+function before(){document.querySelectorAll('textarea,input[name=who],input[name=r1]').forEach(t=>{const s=document.createElement('div');s.className='pr';s.textContent=t.value;s.style.cssText='display:inline-block;min-width:60%;border-bottom:2px solid;white-space:pre-wrap;overflow-wrap:anywhere;min-height:'+(t.tagName=='TEXTAREA'?'3em':'1.4em');t.after(s);t.hidden=true})}
+function after(){document.querySelectorAll('.pr').forEach(s=>{s.previousSibling.hidden=false;s.remove()})}
+onbeforeprint=()=>{after();before()};onafterprint=after;
+render();
+</script></body></html>

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>今天吃水餃</title>
+<style>
+:root{--fs:14pt}@page{size:A4;margin:10mm}
+*{box-sizing:border-box}
+body{margin:0;background:#eef7f4;color:#17332e;font:var(--fs)/1.5 "Noto Sans TC","Microsoft JhengHei",sans-serif}
+header{font-size:min(var(--fs),14pt);max-height:45vh;overflow:auto;position:sticky;top:0;background:#14665a;color:#fff;padding:.4em;z-index:2}
+header.min>*:not(#fold){display:none}
+button,select,input{font:inherit;max-width:100%}body{overflow-wrap:anywhere}button{padding:.3em .7em;margin:.15em;border:2px solid #14665a;border-radius:.5em;background:#fff;color:#14665a;cursor:pointer}
+main{max-width:44em;margin:auto;padding:.5em}
+h1{margin:.2em 0;font-size:1.5em;color:#b3401f}h2{font-size:1.15em;margin:.2em 0;padding:.1em .4em;background:#ffd66b;break-after:avoid}
+section{background:#fff;border-radius:.6em;padding:.5em;margin:0 0 .8em}
+.q{margin:.45em 0;break-inside:avoid}
+label.c{display:inline-block;border:2px solid #9cc9bf;border-radius:.5em;padding:.1em .5em;margin:.15em}
+input[type=text]{border:0;border-bottom:2px solid #17332e;width:10em;max-width:100%}
+input[type=radio]{width:1em;height:1em}
+.fb{color:#b3401f;font-weight:bold}.dz{letter-spacing:.1em;font-size:1.3em;line-height:1.4}
+.one section{display:none}.one section.on{display:block}
+#stars button{font-size:1.5em}.po{display:none}
+dialog{font-size:1em;border-radius:.8em;max-width:90%}
+@media print{h2{border-bottom:2px solid #000}body{background:#fff;line-height:1.35}header,button,.fb,.noprint,details{display:none!important}
+section,.one section{display:block;padding:0;margin:0 0 .5em}.q{margin:.2em 0}.po{display:inline}main{max-width:none;padding:0}
+label.c{border:0;padding:0 .3em;margin:0}.q{margin:.1em 0}h1{margin:0}.dz{line-height:1.2}
+.pt{display:inline-block;min-width:8em;border-bottom:1px solid #000;overflow-wrap:anywhere}}
+</style></head><body>
+<header><button id="fold">▲ 收起</button>
+<span>分數 <b id="sc">0</b>／120</span><button id="hide">隱藏分數</button>
+<select id="lv" aria-label="難度"><option value="0">簡單版（一人份）</option><option value="1" selected>標準版（一家人）</option><option value="2">進階版（請客）</option></select>
+<button onclick="size(-1)">A－</button><span id="sn">標準</span><button onclick="size(1)">A＋</button>
+<button id="mode">全部顯示</button><button onclick="ask(()=>build())">重新開始</button><button onclick="window.print()">列印／存成 PDF</button></header>
+<main id="m" class="one"></main>
+<div class="noprint" style="text-align:center"><button onclick="go(-1)">上一頁</button> <span id="pg"></span> <button onclick="go(1)">下一頁</button></div>
+<dialog id="dg"><p>現在的作答會清掉，確定嗎？</p><button id="no">先不要</button><button id="yes">確定</button></dialog>
+<script>
+/* ===== 題目參數（可自行修改）：0 簡單、1 標準、2 進階 ===== */
+const L=[
+{title:"今天吃水餃：我的一人餐",
+ warm:[["想配一道青菜","燙青菜、涼拌小黃瓜、燙地瓜葉"],["想喝一碗湯","酸辣湯、蛋花湯、紫菜湯"],["調沾醬會用","醬油、烏醋、香油"],["想加一點香味","蒜末、蔥花、薑絲"]],
+ /* 情境、答案(1可以 0不可以)、理由（第一個是正解） */
+ judge:[["沾醬先倒一小碟，不夠再加。",1,["比較好調味","把整瓶倒光"]],["小黃瓜沒洗就直接切。",0,["要先洗乾淨","洗了會不見"]],["拌過生肉的筷子，直接夾小菜。",0,["生熟要分開","筷子太長"]],["配菜先裝盤，再端上桌。",1,["吃起來方便又好看","盤子會變重"]]],
+ count:[["盤子裡有幾顆水餃？",7,0],["又盛了一盤，有幾顆？",10,0]],
+ last:["想和朋友分享這一餐，可以怎麼做？",["端一小碟請他嚐","告訴他沾醬怎麼調"],null]},
+{title:"今天吃水餃：全家一起包",
+ warm:[["水餃的肉餡用"],["餡裡加的青菜"],["配水餃的小菜"],["調沾醬會用"]],
+ judge:[["高麗菜切碎、撒鹽，出水後擠乾再拌餡。",1,["餡料比較不會濕","顏色會變紅","菜會變多"]],["水餃皮拿出來，整疊敞開放很久。",0,["皮會乾、不好包","皮會變甜","皮會變大"]],["切過生肉的砧板，接著切小黃瓜。",0,["生熟要分開","砧板會變小","黃瓜會太甜"]],["包好的水餃排開放，盤上撒點麵粉。",1,["比較不會黏在一起","煮得比較鹹","看起來比較少"]]],
+ count:[["盤子裡有幾顆水餃？",13,0],["又包好一盤，有幾顆？",20,0]],
+ last:["自己做水餃皮，常用哪一種粉？",["中筋麵粉","低筋麵粉","太白粉"],0]},
+{title:"今天吃水餃：請客上菜",
+ warm:[["請客想包的肉餡或海鮮"],["餡裡加的青菜"],["端給客人的小菜"],["自己調的沾醬有"]],
+ judge:[["客人多，餡料和小菜前一天全拌好放桌上。",0,[]],["先問客人有沒有不吃的食物。",1,[]],["韭菜洗好瀝乾，再切碎拌餡。",1,[]],["生水餃和煮好的水餃放同一盤。",0,[]]],
+ count:[["盤裡 18 顆，又煮好 9 顆，一共幾顆？",27,"18＋9"],["煮好 30 顆，客人夾走 12 顆，剩幾顆？",18,"30－12"]],
+ last:["自己做水餃皮，常用哪一種粉？",["中筋麵粉","低筋麵粉","太白粉"],0]}];
+const TASTE=["剛煮好的水餃皮，吃起來怎麼樣？",["軟軟 Q Q","硬硬脆脆","冰冰涼涼"],0];
+const PT=[10,12,14,18,21,24,30],SN=["小","偏小","標準","偏大","大","特大","超大"];
+/* ===== 程式 ===== */
+let v=1,si=2,p=0,dirty=false,pts={},star=0,pend;
+const $=s=>document.querySelector(s),val=n=>{const e=document.querySelector(`[name="${n}"]:checked`)||document.querySelector(`input[type=text][name="${n}"]`);return e?e.value.trim():""};
+const chips=(n,a)=>a.map(x=>`<label class="c"><input type="radio" name="${n}" value="${x}"> ${x}</label>`).join("");
+const text=n=>`<input type="text" name="${n}" aria-label="作答">`;
+const mix=(a,k)=>{const r=k%a.length;return a.slice(r).concat(a.slice(0,r))};
+const sec=(t,h,k)=>`<section><h2>${t}</h2>${h}${k?`<button onclick="check('${k}')">檢查</button><div class="fb" id="f${k}" aria-live="polite"></div>`:""}</section>`;
+function build(){v=+$("#lv").value;const D=L[v];dirty=false;pts={};star=0;p=0;
+const w=D.warm.map((q,i)=>`<div class="q">${i+1}. ${q[0]}：${v?text("w"+i):chips("w"+i,q[1].split("、"))}</div>`).join("");
+const j=D.judge.map((q,i)=>`<div class="q">${i+1}. ${q[0]}<br>${chips("j"+i,["可以","不可以"])}<br>因為：${v<2?chips("r"+i,mix(q[2],i)):text("r"+i)}</div>`).join("");
+const c=D.count.map((q,i)=>`<div class="q">${i+1}. ${q[0]}<div class="dz">${q[2]?q[2]:Array.from({length:q[1]},(_,k)=>"🥟"+((k+1)%5?"":" ")).join("")}</div>答：${text("c"+i)} 顆</div>`).join("");
+const s=c+`<div class="q">3. ${TASTE[0]}<br>${chips("t",mix(TASTE[1],v+1))}</div><div class="q">4. ${D.last[0]}<br>${chips("l",mix(D.last[1],v))}${v==2?"<br>我喜歡配著吃的味道："+text("l2"):""}</div>`;
+const F=v?["水餃口味","配菜","沾醬","吃起來的口感"]:["配菜","沾醬"];
+$("#m").innerHTML=sec(D.title,`<div class="q">大家叫您：${text("name")}</div><h2>一、暖身填一填（20分）</h2>${w}`,"w")
++sec("二、備餐小幫手：可以嗎？（40分）",j,"j")
++sec("三、幫大家盛水餃、嚐一嚐（40分）",s,"s")
++sec("加分：我來分享我的水餃餐（20分）",F.map((f,i)=>`<div class="q">${f}：${text("b"+i)}</div>`).join("")+`<button onclick="card(${F.length})">完成分享卡</button><div id="card"></div>`)
++sec("課後回顧",`<div class="q">今天學到：${text("e1")}</div><div class="q">備餐時我會注意：${text("e2")}</div><div class="q">給自己幾顆星？<span id="stars" class="noprint">${[1,2,3,4,5].map(n=>`<button onclick="rate(${n})">☆</button>`).join("")}</span><span class="po">☆☆☆☆☆</span></div><button onclick="done()">完成，看總分</button><div class="fb" id="end"></div>
+<details><summary>帶領者備註</summary><p>時間約 40 分鐘：暖身 8、備餐 12、數與嚐 10、分享 6、回顧 4。</p><p>簡單版只備配菜和沾醬；標準版包給 2～4 人；進階版請 5～10 人，理由自己寫。</p><p>投影時用「一頁一頁」，長輩口述、帶領者操作，可每桌推一位輪流。暖身與分享有寫就給分；分享沒有標準答案，請大家聽聽彼此的喜好。</p><p>粉類：水餃皮常用中筋麵粉，加冷水或微溫水揉。澄粉多用於廣式點心；太白粉常用來勾芡。</p><p>延伸：聞蔥薑蒜、聊家裡的口味。若要實作或品嚐，請留意吞嚥、過敏、飲食限制與刀具、熱水安全，並依機構規定。菜名與做法依在地習慣調整。</p></details>`);
+show();total()}
+function check(k){const D=L[v];let n=0,miss=[];
+const add=(ok,pt,i,filled)=>{if(ok)n+=pt;else miss.push(filled?`第 ${i} 題再想一想`:`第 ${i} 題還沒填`)};
+if(k=="w")D.warm.forEach((q,i)=>add(val("w"+i),5,i+1));
+if(k=="j")D.judge.forEach((q,i)=>{const a=val("j"+i),r=val("r"+i);add(a==(q[1]?"可以":"不可以"),5,i+1,a);add(v<2?r==q[2][0]:r.length>=4,5,i+1,r)});
+if(k=="s"){D.count.forEach((q,i)=>{const a=val("c"+i).replace(/[０-９]/g,d=>"０１２３４５６７８９".indexOf(d)).replace("顆","");add(a!==""&&+a==q[1],10,i+1,a)});
+add(val("t")==TASTE[1][0],10,3,val("t"));const a=val("l");add(D.last[2]===null?a:a==D.last[1][0]&&(v<2||val("l2")),10,4,a)}
+pts[k]=n;total();$("#f"+k).textContent=miss.length?[...new Set(miss)].join("，")+"。可以慢慢數、慢慢想。":"答對了，真棒！"}
+function total(){const t=Object.values(pts).reduce((a,b)=>a+b,0);$("#sc").textContent=$("#hide").textContent=="顯示分數"?"－":t;return t}
+function card(n){const a=[...Array(n)].map((_,i)=>val("b"+i)),c=$("#card");
+if(a.some(x=>!x)){c.textContent="還有格子沒填，慢慢來。";return}
+const T=n==4?["我包的水餃是","我配的小菜是","我沾的醬是","吃起來"]:["我配的小菜是","我沾的醬是"];
+c.textContent="我的水餃餐："+a.map((x,i)=>T[i]+x).join("，")+"。";pts.b=20;total()}
+function rate(n){star=n;dirty=true;document.querySelectorAll("#stars button").forEach((b,i)=>b.textContent=i<n?"★":"☆")}
+function done(){$("#end").textContent=`辛苦了！總分 ${Object.values(pts).reduce((a,b)=>a+b,0)} 分，謝謝您的參與。`}
+function show(){const s=document.querySelectorAll("#m section");s.forEach((e,i)=>e.classList.toggle("on",i==p));$("#pg").textContent=`${p+1}／${s.length}`}
+function go(d){p=Math.max(0,Math.min(document.querySelectorAll("#m section").length-1,p+d));show();scrollTo(0,0)}
+function size(d){si=Math.max(0,Math.min(6,si+d));document.documentElement.style.setProperty("--fs",PT[si]+"pt");$("#sn").textContent=SN[si]}
+function ask(f){if(!dirty)return f();pend=f;$("#dg").showModal()}
+function cancel(){$("#lv").value=v;$("#dg").close()}
+$("#no").onclick=cancel;$("#dg").addEventListener("cancel",()=>$("#lv").value=v);
+$("#yes").onclick=()=>{$("#dg").close();pend()};
+$("#lv").onchange=()=>{const n=$("#lv").value;ask(()=>{$("#lv").value=n;build()})};
+$("#m").addEventListener("input",()=>dirty=true);
+$("#fold").onclick=e=>e.target.textContent=$("header").classList.toggle("min")?"▼ 打開":"▲ 收起";
+$("#hide").onclick=e=>{e.target.textContent=e.target.textContent=="隱藏分數"?"顯示分數":"隱藏分數";total()};
+$("#mode").onclick=e=>{const one=$("#m").classList.toggle("one");e.target.textContent=one?"全部顯示":"一頁一頁"};
+function pre(){post();document.querySelectorAll("#m input[type=text]").forEach(i=>{const s=document.createElement("span");s.className="pt";s.textContent=i.value;i.after(s);i.style.display="none"})}
+function post(){document.querySelectorAll(".pt").forEach(s=>{s.previousSibling.style.display="";s.remove()})}
+addEventListener("beforeprint",pre);addEventListener("afterprint",post);
+build();
+</script></body></html>
